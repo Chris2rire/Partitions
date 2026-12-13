@@ -1,0 +1,67 @@
+name: Construire l'APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # 1. Modèle de séparation Demucs (htdemucs_6s) converti en ONNX, mis en cache entre deux constructions
+      - name: Cache du modèle de séparation
+        id: cache-modele
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/src/main/assets/web/models/htdemucs_6s.onnx
+            app/src/main/assets/web/models/htdemucs_6s.json
+          key: demucs-onnx-${{ hashFiles('outils/exporter_demucs.py') }}
+
+      - uses: actions/setup-python@v5
+        if: steps.cache-modele.outputs.cache-hit != 'true'
+        with:
+          python-version: "3.11"
+
+      - name: Conversion de Demucs en ONNX
+        if: steps.cache-modele.outputs.cache-hit != 'true'
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          pip install demucs==4.1.0 "onnx==1.17.0" "onnxruntime==1.20.1" "numpy<2"
+          python outils/exporter_demucs.py --sortie app/src/main/assets/web/models/htdemucs_6s.onnx
+          ls -la app/src/main/assets/web/models/
+
+      # 2. Construction de l'application Android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Construction de l'APK
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Renommer l'APK
+        run: cp app/build/outputs/apk/release/app-release.apk Partitions.apk
+
+      - name: Mettre l'APK à disposition (onglet Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Partitions-apk
+          path: Partitions.apk
+
+      - name: Publier dans « Releases » (téléchargeable depuis la tablette)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Partitions — version ${{ github.run_number }}
+          files: Partitions.apk
+          body: Application Android hors ligne. Téléchargez Partitions.apk depuis la tablette puis ouvrez-le pour l'installer.
