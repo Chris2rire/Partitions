@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a2e">
+<title>Partitions</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- ============ Bibliothèque ============ -->
+<section id="vue-biblio" class="vue active">
+  <header class="barre">
+    <h1 class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg>Partitions</h1>
+    <button class="btn principal" id="btn-nouveau"><span class="plus">+</span> Nouveau morceau</button>
+  </header>
+  <main class="contenu">
+    <div id="liste-morceaux" class="grille-cartes"></div>
+    <div id="biblio-vide" class="vide" hidden>
+      <p class="vide-titre">Aucune partition pour l’instant</p>
+      <p>Choisissez un dossier de votre tablette, puis un fichier audio : l’application isole chaque instrument et écrit sa partition.</p>
+      <button class="btn principal" id="btn-nouveau-2">Choisir un fichier audio</button>
+    </div>
+  </main>
+</section>
+
+<!-- ============ Nouveau morceau ============ -->
+<section id="vue-nouveau" class="vue">
+  <header class="barre">
+    <button class="btn icone" data-retour aria-label="Retour">‹</button>
+    <h2>Nouveau morceau</h2>
+    <span class="espace"></span>
+    <button class="btn" id="btn-dossier">Choisir un dossier…</button>
+  </header>
+  <main class="contenu deux-colonnes">
+    <div class="colonne-fichiers">
+      <nav id="fil" class="fil"></nav>
+      <ul id="liste-fichiers" class="liste-fichiers"></ul>
+      <div id="fichiers-vide" class="vide petit" hidden></div>
+    </div>
+    <aside class="panneau-options" id="panneau-options">
+      <p class="etiquette">Fichier choisi</p>
+      <p id="fichier-choisi" class="fichier-choisi">Aucun — touchez un fichier audio dans la liste.</p>
+
+      <div class="option">
+        <label class="interrupteur"><input type="checkbox" id="opt-separation" checked><span></span>
+          <b>Séparer les instruments (IA)</b></label>
+        <p class="aide" id="aide-separation">Voix, piano, guitare, basse, batterie et autres instruments. Compter plusieurs minutes par morceau. Décochez pour une seule partition de réduction, beaucoup plus rapide.</p>
+      </div>
+
+      <div class="option">
+        <p class="etiquette">Quantité de notes détectées</p>
+        <div class="segments" data-option="sensibilite">
+          <button data-v="faible">Moins</button><button data-v="normale" class="actif">Normale</button><button data-v="forte">Plus</button>
+        </div>
+      </div>
+
+      <div class="option rang">
+        <div>
+          <p class="etiquette">Mesure</p>
+          <select id="opt-mesure"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option><option>12/8</option></select>
+        </div>
+        <div>
+          <p class="etiquette">Précision rythmique</p>
+          <div class="segments" data-option="grille">
+            <button data-v="0.5">Croche</button><button data-v="0.25" class="actif">Double</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn principal large" id="btn-lancer" disabled>Créer les partitions</button>
+    </aside>
+  </main>
+</section>
+
+<!-- ============ Traitement ============ -->
+<section id="vue-traitement" class="vue">
+  <main class="contenu centre">
+    <div class="carte-traitement">
+      <p class="etiquette">Traitement en cours</p>
+      <h2 id="trait-titre">—</h2>
+      <div class="jauge"><div id="trait-barre"></div></div>
+      <p id="trait-message" class="trait-message">Préparation…</p>
+      <p id="trait-temps" class="aide"></p>
+      <p class="aide">Laissez l’application ouverte, l’écran reste allumé pendant le calcul.</p>
+      <button class="btn" id="btn-annuler">Annuler</button>
+    </div>
+  </main>
+</section>
+
+<!-- ============ Lecteur ============ -->
+<section id="vue-lecteur" class="vue">
+  <header class="barre barre-lecteur">
+    <button class="btn icone" data-retour aria-label="Bibliothèque">‹</button>
+    <div class="titre-lecteur"><h2 id="lect-titre">—</h2><p id="lect-infos" class="aide"></p></div>
+    <span class="espace"></span>
+    <button class="btn icone" id="btn-ecouter" aria-label="Écouter la piste" title="Écouter la piste isolée">
+      <svg viewBox="0 0 24 24" class="ic-play"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      <svg viewBox="0 0 24 24" class="ic-pause" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></svg>
+    </button>
+    <button class="btn icone" id="btn-zoom-moins" aria-label="Réduire">−</button>
+    <span id="zoom-val" class="zoom-val">100 %</span>
+    <button class="btn icone" id="btn-zoom-plus" aria-label="Agrandir">+</button>
+    <button class="btn" id="btn-modifier">Modifier</button>
+    <button class="btn" id="btn-reglages">Réglages</button>
+    <button class="btn" id="btn-exporter">Exporter</button>
+  </header>
+  <div class="barre-instruments">
+    <div id="puces-instruments" class="puces"></div>
+    <label class="pupitre">Pupitre
+      <select id="sel-pupitre">
+        <option value="0">Ut (son réel)</option>
+        <option value="2">Si♭ — trompette, clarinette, sax soprano</option>
+        <option value="14">Si♭ — sax ténor</option>
+        <option value="9">Mi♭ — sax alto</option>
+        <option value="21">Mi♭ — sax baryton</option>
+        <option value="7">Fa — cor</option>
+        <option value="12">Une octave au-dessus</option>
+        <option value="-12">Une octave en dessous</option>
+      </select>
+    </label>
+  </div>
+  <div id="zone-partition" class="zone-partition">
+    <div id="osmd"></div>
+    <div id="chargement-partition" class="chargement" hidden>Mise en page de la partition…</div>
+  </div>
+  <div class="aide-page" id="aide-page">Touchez à droite pour avancer, à gauche pour reculer, au centre pour le mode plein écran.</div>
+  <div id="palette" class="palette" hidden>
+    <div class="palette-rang">
+      <div class="segments pal" id="pal-outil"><button data-outil="selection" class="actif">Sélection</button><button data-outil="ajout">+ Ajouter</button></div>
+      <div class="segments pal durees" id="pal-durees"><button data-duree="1" title="Double croche" aria-label="Double croche"><svg viewBox="0 0 24 34" aria-hidden="true"><ellipse cx="10" cy="26" rx="6.2" ry="4.4" transform="rotate(-22 10 26)" fill="currentColor"/><path d="M15.6 24V3" stroke="currentColor" stroke-width="1.8"/><path d="M15.6 3c1 5 7 6 5.5 13 1-6-3-7-5.5-8z" fill="currentColor"/><path d="M15.6 9c1 5 7 6 5.5 13 1-6-3-7-5.5-8z" fill="currentColor"/></svg></button><button data-duree="2" title="Croche" aria-label="Croche"><svg viewBox="0 0 24 34" aria-hidden="true"><ellipse cx="10" cy="26" rx="6.2" ry="4.4" transform="rotate(-22 10 26)" fill="currentColor"/><path d="M15.6 24V3" stroke="currentColor" stroke-width="1.8"/><path d="M15.6 3c1 5 7 6 5.5 13 1-6-3-7-5.5-8z" fill="currentColor"/></svg></button><button data-duree="4" title="Noire" aria-label="Noire" class="actif"><svg viewBox="0 0 24 34" aria-hidden="true"><ellipse cx="10" cy="26" rx="6.2" ry="4.4" transform="rotate(-22 10 26)" fill="currentColor"/><path d="M15.6 24V3" stroke="currentColor" stroke-width="1.8"/></svg></button><button data-duree="8" title="Blanche" aria-label="Blanche"><svg viewBox="0 0 24 34" aria-hidden="true"><ellipse cx="10" cy="26" rx="6.2" ry="4.4" transform="rotate(-22 10 26)" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.6 24V3" stroke="currentColor" stroke-width="1.8"/></svg></button><button data-duree="16" title="Ronde" aria-label="Ronde"><svg viewBox="0 0 24 34" aria-hidden="true"><ellipse cx="12" cy="26" rx="6.2" ry="4.4" transform="rotate(-22 10 26)" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button><button id="pal-point" title="Pointée" aria-label="Pointée" class="point">•</button></div>
+      <div class="groupe">
+        <button class="outil" data-action="haut" title="Un demi-ton plus haut">▲<small>½ ton</small></button>
+        <button class="outil" data-action="bas" title="Un demi-ton plus bas">▼<small>½ ton</small></button>
+        <button class="outil" data-action="octHaut" title="Une octave plus haut">▲<small>octave</small></button>
+        <button class="outil" data-action="octBas" title="Une octave plus bas">▼<small>octave</small></button>
+      </div>
+      <div class="groupe">
+        <button class="outil" data-action="gauche" title="Avancer la note">◀<small>avancer</small></button>
+        <button class="outil" data-action="droite" title="Retarder la note">▶<small>retarder</small></button>
+        <button class="outil danger" data-action="supprimer" title="Supprimer la note">✕<small>supprimer</small></button>
+      </div>
+      <div class="groupe">
+        <button class="outil" data-action="annuler" title="Annuler">↶<small>annuler</small></button>
+        <button class="outil" data-action="retablir" title="Rétablir">↷<small>rétablir</small></button>
+      </div>
+      <label class="armure">Armure <select id="pal-armure"></select></label>
+    </div>
+    <p id="pal-statut" class="pal-statut"></p>
+  </div>
+  <audio id="audio" preload="auto"></audio>
+</section>
+
+<!-- ============ Réglages de la partition ============ -->
+<div id="fond-reglages" class="fond" hidden>
+  <div class="feuille" role="dialog" aria-label="Réglages de la partition">
+    <h3>Réglages de la partition</h3>
+    <p class="aide">Ces réglages réécrivent les partitions sans refaire l’analyse audio.</p>
+    <div class="option rang">
+      <div><p class="etiquette">Mesure</p>
+        <select id="reg-mesure"><option>4/4</option><option>3/4</option><option>2/4</option><option>6/8</option><option>12/8</option></select></div>
+      <div><p class="etiquette">Précision rythmique</p>
+        <div class="segments" data-reglage="grille"><button data-v="0.5">Croche</button><button data-v="0.25">Double</button></div></div>
+    </div>
+    <div class="option">
+      <p class="etiquette">Tempo <span id="reg-bpm" class="aide"></span></p>
+      <div class="segments" data-reglage="tempo"><button data-v="0.5">Moitié (÷2)</button><button data-v="1">Détecté</button><button data-v="2">Double (×2)</button></div>
+    </div>
+    <div class="option">
+      <p class="etiquette">Premier temps de la mesure</p>
+      <div class="rang-boutons"><button class="btn" id="reg-dec-moins">◀ Un temps plus tôt</button><span id="reg-dec" class="zoom-val">0</span><button class="btn" id="reg-dec-plus">Un temps plus tard ▶</button></div>
+    </div>
+    <div class="actions">
+      <button class="btn danger" id="btn-supprimer">Supprimer ce morceau</button>
+      <span class="espace"></span>
+      <button class="btn" id="btn-reg-fermer">Fermer</button>
+      <button class="btn principal" id="btn-reg-appliquer">Appliquer</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="lib/osmd/opensheetmusicdisplay.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

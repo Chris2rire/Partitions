@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="encre">#FF1F2A2E</color>
+    <color name="papier">#FFF5F1E8</color>
+    <color name="icone_fond">#FFB3462E</color>
+    <style name="Theme.Partitions" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/papier</item>
+        <item name="android:statusBarColor">@color/encre</item>
+        <item name="android:navigationBarColor">@color/encre</item>
+        <item name="android:colorPrimary">@color/encre</item>
+        <item name="android:colorAccent">@color/icone_fond</item>
+    </style>
+</resources>
