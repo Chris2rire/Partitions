@@ -47,7 +47,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Construction de l'APK
-        run: ./gradlew --no-daemon assembleRelease
+        run: bash ./gradlew --no-daemon assembleRelease
 
       - name: Renommer l'APK
         run: cp app/build/outputs/apk/release/app-release.apk Partitions.apk
