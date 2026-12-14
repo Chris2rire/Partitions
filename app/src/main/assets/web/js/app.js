@@ -165,6 +165,23 @@ async function relaisNatif(e) {
     worker.postMessage({ type: "natifRetour", id: m.id, erreur: String(err && err.message || err) });
   }
 }
+// Au démarrage sur Android : mémoire de la tablette, et calcul interrompu la fois précédente ?
+let infoTablette = null;
+if (pont.estAndroid) {
+  pont.appel("infoNatif").then((info) => {
+    infoTablette = info;
+    const go = (info.memoireTotale / 1073741824).toFixed(1).replace(".", ",");
+    const aide = $("#aide-separation");
+    if (aide && !$("#opt-separation").disabled) aide.textContent += ` Mémoire de cette tablette : ${go} Go (6 Go ou plus conseillés).`;
+    if (info.separationInterrompue) {
+      toast("La séparation précédente s’est arrêtée brutalement, sans doute par manque de mémoire. "
+        + "Fermez les autres applications puis réessayez, ou décochez « Séparer les instruments ».", 12000);
+    } else if (info.affichageInterrompu) {
+      toast("L’affichage a été relancé après un manque de mémoire.", 8000);
+    }
+  }).catch(() => {});
+}
+
 (function verifierModeles() {
   const w = obtenirWorker();
   const h = (e) => {

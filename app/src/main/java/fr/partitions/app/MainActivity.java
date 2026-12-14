@@ -2,6 +2,7 @@ package fr.partitions.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -15,8 +16,10 @@ import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.util.Base64;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -101,6 +104,16 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------ Fichiers servis à la WebView
 
     private final class Client extends WebViewClient {
+        /** Si le moteur d'affichage s'arrête (manque de mémoire), on le relance au lieu de fermer l'appli. */
+        @Override
+        public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+            prefs.edit().putBoolean("affichage_interrompu", true).apply();
+            if (view.getParent() instanceof ViewGroup) ((ViewGroup) view.getParent()).removeView(view);
+            view.destroy();
+            ui.post(MainActivity.this::recreate);
+            return true;
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             return !HOTE.equals(request.getUrl().getHost());
@@ -249,6 +262,16 @@ public class MainActivity extends Activity {
                 try (InputStream is = getAssets().open("web/models/htdemucs_6s.json")) { demucs = is != null; }
                 catch (IOException e) { demucs = false; }
                 r.put("demucs", demucs);
+                ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                r.put("memoireTotale", mi.totalMem);
+                r.put("memoireDispo", mi.availMem);
+                File marque = new File(getFilesDir(), "separation_en_cours");
+                r.put("separationInterrompue", marque.exists());
+                marque.delete();
+                r.put("affichageInterrompu", prefs.getBoolean("affichage_interrompu", false));
+                prefs.edit().putBoolean("affichage_interrompu", false).apply();
                 return r;
             }
             case "ouvrirFichier": {
@@ -268,8 +291,15 @@ public class MainActivity extends Activity {
                 String[] sources = new String[src.length()];
                 for (int i = 0; i < sources.length; i++) sources[i] = src.getString(i);
                 progres(0);
-                mo.chargerDemucs(modeleDemucs().getAbsolutePath(), sources, meta.getInt("segment"), meta.getInt("frames"));
-                mo.separer(new File(dossierNatif, "entree.pcm"), a.getInt("n"), dossierNatif, suivi());
+                // Marque posée pendant le calcul : si Android ferme l'appli, on le saura au redémarrage.
+                File marque = new File(getFilesDir(), "separation_en_cours");
+                try (FileOutputStream fm = new FileOutputStream(marque)) { fm.write('1'); }
+                try {
+                    mo.chargerDemucs(modeleDemucs().getAbsolutePath(), sources, meta.getInt("segment"), meta.getInt("frames"));
+                    mo.separer(new File(dossierNatif, "entree.pcm"), a.getInt("n"), dossierNatif, suivi());
+                } finally {
+                    marque.delete();
+                }
                 JSONObject r = new JSONObject();
                 r.put("sources", src);
                 return r;

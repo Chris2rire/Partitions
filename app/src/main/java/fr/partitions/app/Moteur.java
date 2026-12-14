@@ -46,22 +46,28 @@ public final class Moteur {
         this.threads = Math.max(1, threads);
     }
 
-    private OrtSession.SessionOptions options() throws OrtException {
+    private OrtSession.SessionOptions options(boolean economeMemoire) throws OrtException {
         OrtSession.SessionOptions so = new OrtSession.SessionOptions();
         so.setIntraOpNumThreads(threads);
         so.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT);
+        if (economeMemoire) {
+            // Sans ces deux réglages, le pic de mémoire de Demucs double (≈ 2,9 Go au lieu de 1,5 Go)
+            // et Android ferme l'application.
+            so.setCPUArenaAllocator(false);
+            so.setMemoryPatternOptimization(false);
+        }
         return so;
     }
 
     public void chargerDemucs(String cheminModele, String[] sources, int segment, int frames) throws OrtException {
-        if (demucs == null) demucs = env.createSession(cheminModele, options());
+        if (demucs == null) demucs = env.createSession(cheminModele, options(true));
         this.sources = sources;
         this.segment = segment;
         this.frames = frames;
     }
 
     public void chargerBasicPitch(byte[] modele) throws OrtException {
-        if (basicPitch == null) basicPitch = env.createSession(modele, options());
+        if (basicPitch == null) basicPitch = env.createSession(modele, options(false));
     }
 
     // ------------------------------------------------------------------ FFT
@@ -322,6 +328,8 @@ public final class Moteur {
                         a[i] += val * poids[i];
                     }
                 }
+                spec = null;
+                wave = null;
                 for (int i = 0; i < lenChunk; i++) somme[i] += poids[i];
                 p.maj((kSeg + 1) / (double) nSeg);
             }
